@@ -1,0 +1,16 @@
+•	Title: Multi-Vector Security Incident: Brute-Force Password Spraying, Privilege Escalation, Web Enumeration/SQL Injection, and Phishing Credential Compromise
+•	Description: On April 5, 2026, security logs and investigation notes recorded multiple security events across server:
+o	Lines 1–4 (10:01:23–10:02:10): Multiple failed SSH login attempts from 192.168.1.100 (root, admin, and user), followed by an accepted SSH password login for admin.
+o	Line 5 (10:03:15): admin executed /bin/bash as root via sudo.
+o	Lines 6–8 (11:15:02–11:16:22): webapp logged failed logins from 10.0.0.45 for user1 ("User not found", 12ms), user2 ("User not found", 11ms), and admin ("Invalid credentials", 185ms), consistent with automated scanning/user enumeration.
+o	Lines 9–10 (11:20:05–11:20:12): nginx logged a SQLmap/1.6#stable request from 10.0.0.45 to /api/v1/products?id=1%20OR%201=1%20-- returning HTTP 500, followed by a webapp [DB_ERROR] (SELECT * FROM products WHERE id = 1 OR 1=1 --, "Unterminated string literal near '--'").
+o	Line 11 (12:00:01): mailserver delivered an inbound email from <support@secure-login.com> to <victim@company.com> with subject "Urgent: Verify your account".
+o	Line 12 (12:04:30): proxy allowed victim (192.168.1.150) to access [http://fake-login-security.com/login](http://fake-login-security.com/login) under category "Uncategorized".
+o	Line 13 (12:05:10): endpoint-agent recorded a user self-report (victim@company.com) stating corporate credentials were entered on [http://fake-login-security.com](http://fake-login-security.com).
+•	Initial Assessment:
+o	Unauthorized Access & Privilege Escalation: Confirmed (Multiple failed login attempts = yes, A successful login = yes, Privilege escalation (admin → root) = yes, Was there unauthorized access? = yes). SSH access succeeded for admin from 192.168.1.100 and escalated to a root /bin/bash shell via sudo.
+o	Brute Force & Suspicious IP: Confirmed (Is there a brute force attack? = yes; notes identify brute force with password spraying, T1110.003). The guide question identifies 10.0.0.45 as the suspicious IP address (observed performing failed web logins, automated user scanning, and the SQL injection probe; 192.168.1.100 is also present in the SSH/sudo logs and 192.168.1.150 is victim's source IP).
+o	Web Application & Phishing Compromise: Confirmed (A phishing email = yes, A user who reported entering credentials = yes, Is this related to phishing? = yes). SQL injection probing hit /api/v1/products and triggered a database syntax error, while victim@company.com received a phishing email at 12:00:01, visited [http://fake-login-security.com/login](http://fake-login-security.com/login) at 12:04:30, and reported entering corporate credentials at 12:05:10.
+•	Severity: High
+•	Metre Attack Mapping:
+o	Ans. Brute Force: Password Spraying (T1110.003), Exploit Public-Facing Application / SQL Injection (T1190), Phishing (T1566), and User Execution / Credential Capture (T1204 / T1056 
